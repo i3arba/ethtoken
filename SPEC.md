@@ -260,11 +260,12 @@ fake := &fakeCaller{returned: common.FromHex("0x00000000000000000000000000000000
 balance, err := BalanceOf(context.Background(), fake, tokenAddress, holder)
 ```
 
-Fail with `t.Fatalf` on an error, then make three checks, each with `t.Errorf`.
+Fail with `t.Fatalf` on an error, then make four checks, in this order.
 
-1. `balance.String()` is `"42"`.
-2. The call went to the token, so `fake.lastCall.To` is not `nil` and `*fake.lastCall.To == tokenAddress`. The `*` reads the address the pointer points to.
-3. The call sent the right bytes, so `common.Bytes2Hex(fake.lastCall.Data)` equals `common.Bytes2Hex(EncodeBalanceOf(holder))`.
+1. `balance.String()` is `"42"`, failing with `t.Errorf`.
+2. The call has a target, so `fake.lastCall.To` is not `nil`, failing with `t.Fatal`. `To` is a pointer, and check 3 reads through it, which would crash the test on a `nil` pointer, so this check stops the test.
+3. The target is the token, so `*fake.lastCall.To == tokenAddress`, failing with `t.Errorf`. The `*` reads the address the pointer points to.
+4. The call sent the right bytes, so `common.Bytes2Hex(fake.lastCall.Data)` equals `common.Bytes2Hex(EncodeBalanceOf(holder))`, failing with `t.Errorf`.
 
 Last, write `TestBalanceOfErrors` with two fields, `name string` and `fake *fakeCaller`, and the error checks from task 2.6, importing `"errors"` for the first row. Pass `common.Address{}` for both addresses, which is the zero address.
 
