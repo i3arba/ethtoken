@@ -393,7 +393,7 @@ When a contract runs `emit Transfer(from, to, value)`, the node stores a log. A 
 
 This task computes topic 0 for `Transfer`, the Go version of `IERC20.Transfer.selector`.
 
-Create `token/transfer.go` with `package token`.
+Create `token/transfer.go` with `package token`, importing `"github.com/ethereum/go-ethereum/crypto"`, the same package `Selector` uses in task 2.1.
 
 ```go
 // TransferTopic is the hash that marks a log as a Transfer event.
@@ -494,7 +494,16 @@ func TestDecodeTransferErrors(t *testing.T) {
 | no topics | `transferLog.Topics = nil` | `expected 3 topics, got 0` |
 | short data | `transferLog.Data = transferLog.Data[:31]` | `reading value: expected 32 bytes, got 31` |
 
-`approvalTopic` is topic 0 of `Approval(address,address,uint256)`, another ERC-20 event with three topics. The `change` field holds a function, like `handle` in ethwatch's `follow`. It takes a pointer to the log, so its changes reach the copy the row passes to `DecodeTransfer`. In the "nft transfer" row, write the two statements on separate lines inside the function. `[:31]` keeps the first 31 bytes.
+`approvalTopic` is topic 0 of `Approval(address,address,uint256)`, another ERC-20 event with three topics. The `change` field holds a function, like `handle` in ethwatch's `follow`. It takes a pointer to the log, so its changes reach the copy the row passes to `DecodeTransfer`. The other rows fit on one line, but the "nft transfer" row changes two things, so its function needs a body of two lines.
+
+```go
+{"nft transfer", func(transferLog *types.Log) {
+	transferLog.Topics = append(transferLog.Topics, common.Hash{})
+	transferLog.Data = nil
+}},
+```
+
+In the "short data" row, `transferLog.Data[:31]` keeps the first 31 bytes of the 32, one byte too few for `DecodeUint256`.
 
 Run `go test -v ./token`. Then swap `Topics[1]` and `Topics[2]` in part 4 of `DecodeTransfer` and run again. `TestDecodeTransfer` fails with `got from 0x4838...`, since sender and receiver traded places. Swap them back.
 
