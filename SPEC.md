@@ -615,7 +615,7 @@ package erc20
 //go:generate go tool abigen --v2 --abi erc20.abi.json --pkg erc20 --type ERC20 --out erc20.go
 ```
 
-A `//go:generate` line is a comment that the Go tools read as a command. `go generate` runs it inside that file's folder, while `go build` and `go test` ignore it. Writing the command there means nobody has to remember the flags. `--v2` asks for abigen's newer style, `--abi` names the input, `--pkg` the package of the output, `--type` the Go name for the contract, and `--out` the file to write. Note that there is no space between `//` and `go:generate`. With a space it is an ordinary comment.
+A `//go:generate` line is a comment that the Go tools read as a command. `go generate` runs it inside that file's folder, while `go build` and `go test` ignore it. Writing the command there means nobody has to remember the flags. `--v2` asks for abigen's newer style, `--abi` names the input, `--pkg` the package of the output, `--type` the Go name for the contract, and `--out` the file to write. Note that there is no space between `//` and `go:generate`. With a space it is an ordinary comment. The file must also end with an empty line after the `//go:generate` line, because `go generate` reads the command up to the end of its line, and without a final line break it stops with `unexpected EOF`.
 
 ```bash
 go generate ./...
@@ -644,9 +644,19 @@ The v2 style splits a call the same way you did. A `Pack` function builds the by
 
 This task uses abigen as a second opinion on your hand-made encoding and decoding.
 
-Create `token/abigen_test.go` with `package token`, importing `"bytes"`, `"testing"`, `"github.com/ethereum/go-ethereum/common"` and `"github.com/i3arba/ethtoken/erc20"`. Write `TestMatchesAbigen` with no table, starting with `generated := erc20.NewERC20()`, in two parts.
+Create `token/abigen_test.go` with `package token`, importing `"bytes"`, `"testing"`, `"github.com/ethereum/go-ethereum/common"` and `"github.com/i3arba/ethtoken/erc20"`. Write `TestMatchesAbigen` with no test table (no `cases` struct and no `t.Run` per row), starting with `generated := erc20.NewERC20()`, in two parts. Part 1 still uses a plain `for` loop over a short list of addresses, since each address only needs the same one check.
 
-1. Loop over `[]common.Address{{}, sender, receiver}`, the zero address and the two addresses from task 4.3. For each `holder`, compare `EncodeBalanceOf(holder)` with `generated.PackBalanceOf(holder)` using `bytes.Equal`, which reports whether two byte slices hold the same bytes, and fail with `t.Errorf("holder %s: mine %x, abigen %x", holder.Hex(), mine, theirs)` when they differ.
+1. Loop over `[]common.Address{{}, sender, receiver}`, the zero address and the two addresses from task 4.3.
+
+    ```go
+    for _, holder := range []common.Address{{}, sender, receiver} {
+    	mine := EncodeBalanceOf(holder)
+    	theirs := generated.PackBalanceOf(holder)
+    	// your check goes here
+    }
+    ```
+
+    For each `holder`, compare `EncodeBalanceOf(holder)` with `generated.PackBalanceOf(holder)` using `bytes.Equal`, which reports whether two byte slices hold the same bytes, and fail with `t.Errorf("holder %s: mine %x, abigen %x", holder.Hex(), mine, theirs)` when they differ.
 2. Build `transferLog := sampleTransferLog()`, decode it with `mine, err := DecodeTransfer(transferLog)` and `theirs, err := generated.UnpackTransferEvent(&transferLog)`, failing with `t.Fatalf` after each when `err` is not `nil`. Then fail with `t.Errorf("mine %+v, abigen %+v", mine, theirs)` when `mine.From != theirs.From`, `mine.To != theirs.To` or `mine.Value.Cmp(theirs.Value) != 0`. `%+v` prints a struct with its field names.
 
 The `{}` in the address list is a `common.Address` with nothing set, and Go fills in the type from the list. `UnpackTransferEvent` takes a pointer to the log, hence `&transferLog`. The second `:=` is allowed even though `err` already exists, because `theirs` is new on that line, and `:=` only needs one new name on its left.
