@@ -783,19 +783,20 @@ This task asks the node for every `Transfer` the token emitted in the latest blo
 In `case "transfers":`, read the address, connect and call `readToken` as before. Then do these things in order.
 
 1. Get the latest header with `header, err := client.HeaderByNumber(ctx, nil)`, and pass an error to `fail`.
-2. Build the query below, with `"github.com/ethereum/go-ethereum"` imported.
+2. Build the query that says which logs you want, with `"github.com/ethereum/go-ethereum"` imported. The paragraphs after this list explain each field.
+
+    ```go
+    query := ethereum.FilterQuery{
+    	FromBlock: header.Number,
+    	ToBlock:   header.Number,
+    	Addresses: []common.Address{tokenAddress},
+    	Topics:    [][]common.Hash{{token.TransferTopic}},
+    }
+    ```
+
 3. Ask for the logs with `transferLogs, err := client.FilterLogs(ctx, query)`, and pass an error to `fail`.
 4. Loop over `transferLogs`. Decode each with `token.DecodeTransfer`, pass an error to `fail`, and print `token.FormatTransfer(transfer, info.decimals, info.symbol)`.
 5. After the loop, print `fmt.Printf("%d transfers in block %s\n", len(transferLogs), header.Number)`.
-
-```go
-query := ethereum.FilterQuery{
-	FromBlock: header.Number,
-	ToBlock:   header.Number,
-	Addresses: []common.Address{tokenAddress},
-	Topics:    [][]common.Hash{{token.TransferTopic}},
-}
-```
 
 `FilterLogs` sends `eth_getLogs`. `FromBlock` and `ToBlock` are the same, so the query covers one block. `Addresses` keeps only logs from this token, since every ERC-20 emits the same topic 0. `Topics` is a list of positions, and each position holds a list of accepted values, so `{{token.TransferTopic}}` means "topic 0 must be the Transfer hash, the other topics can be anything". A second inner list holding a sender's address would ask for transfers from that address only, which is how indexed parameters pay off.
 
