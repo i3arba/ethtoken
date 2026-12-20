@@ -2,8 +2,6 @@
 
 ethtoken is a small program you run in the terminal to look up tokens on Ethereum: what a token is called, how much of it someone holds, and who sent it to whom in the latest block.
 
-> Work in progress. This project is being built step by step, so the commands below may not work yet.
-
 ## What it does
 
 The program only reads from Ethereum and never changes anything. It cannot send tokens, needs no wallet, and never sees a private key.
@@ -46,7 +44,15 @@ ethtoken transfers 0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48
 # 62 transfers in block 26623497
 ```
 
-When something is wrong, ethtoken says what and stops. An address with no token behind it, such as a personal wallet, is reported as an error instead of showing a balance of zero.
+When something is wrong, ethtoken says what and stops. An address with no token behind it, such as a personal wallet, is reported as an error instead of showing a balance of zero, and a mistyped address is caught before anything is sent, the same way as in the earlier projects.
+
+```bash
+ethtoken info 0x4838b106fce9647bdf1e7877bf73ce8b0bad5f97
+# error: reading name: no contract code at given address
+
+ethtoken info 0xa0b86991c6218b36c1d19d4a2e9eB0ce3606eb48
+# error: bad checksum, did you mean 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48?
+```
 
 ## How it works
 
